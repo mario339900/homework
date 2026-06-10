@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorting Laboratory Visualizer (Complete Edition)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f172a; color: #e2e8f0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: #1e293b; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h1 { color: #38bdf8; text-align: center; }
+        .student-info { text-align: center; color: #94a3b8; margin-bottom: 20px; font-size: 0.9em; }
+        .control-group { margin-bottom: 15px; padding: 15px; background: #0f172a; border-radius: 6px; border: 1px solid #334155; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #94a3b8; }
+        input, select, button { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #475569; background: #1e293b; color: white; box-sizing: border-box; }
+        button { background: #4f46e5; color: white; font-weight: bold; cursor: pointer; border: none; transition: 0.3s; }
+        button:hover { background: #4338ca; }
+        .log-container { margin-top: 20px; padding: 15px; background: #000; border-radius: 6px; max-height: 400px; overflow-y: auto; font-family: monospace; }
+        .step { padding: 5px 0; border-bottom: 1px solid #333; }
+        .step span { color: #10b981; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Sorting Visualizer 研討會作業平台</h1>
+    <div class="student-info">學號：23113137 | 姓名：吳孟霖</div>
+    
+    <div class="control-group">
+        <label>自訂資料集 (用逗號分隔):</label>
+        <input type="text" id="arrayInput" value="45, 5, 34, 12, 33, 10, 9">
+        
+        <label>選擇排序方法:</label>
+        <select id="algoSelect">
+            <option value="bubble">1. Bubble Sort (氣泡排序)</option>
+            <option value="selection">2. Selection Sort (選擇排序)</option>
+            <option value="insertion">3. Insertion Sort (插入排序)</option>
+            <option value="shell">4. Shell Sort (謝耳排序)</option>
+            <option value="merge">5. Merge Sort (合併排序)</option>
+            <option value="quick">6. Quick Sort (快速排序)</option>
+            <option value="radix">7. Radix Sort (基數排序)</option>
+            <option value="binaryTree">8. Binary Tree Sort (二元樹排序)</option>
+            <option value="heap">9. Heap Sort (堆積排序)</option>
+        </select>
+
+        <label>Shell Sort h-sequence (僅選 Shell 時有效):</label>
+        <input type="text" id="gapInput" value="4, 2, 1">
+        
+        <button onclick="startSorting()">開始排序並顯示歷程</button>
+    </div>
+
+    <div class="log-container" id="logOutput">
+        等待執行...
+    </div>
+</div>
+
+<script>
+    let logs = [];
+
+    function logStep(stepName, arrayState) {
+        logs.push(`<div class="step"><strong>\${stepName}:</strong> <span>[\${arrayState.join(', ')}]</span></div>`);
+    }
+
+    function startSorting() {
+        const arrInput = document.getElementById('arrayInput').value;
+        const algo = document.getElementById('algoSelect').value;
+        const gapInput = document.getElementById('gapInput').value;
+        
+        let arr = arrInput.split(',').map(item => parseInt(item.trim())).filter(n => !isNaN(n));
+        if(arr.length === 0) { alert("請輸入有效的數字資料集！"); return; }
+        
+        logs = [];
+        document.getElementById('logOutput').innerHTML = "計算中...";
+        logStep("Original State", arr);
+
+        switch(algo) {
+            case 'bubble': bubbleSort([...arr]); break;
+            case 'selection': selectionSort([...arr]); break;
+            case 'insertion': insertionSort([...arr]); break;
+            case 'shell': shellSort([...arr], gapInput); break;
+            case 'merge': 
+                let mArr = [...arr];
+                mergeSort(mArr, 0, mArr.length - 1);
+                logStep("Final Sorted Result", mArr);
+                break;
+            case 'quick': 
+                let qArr = [...arr];
+                quickSort(qArr, 0, qArr.length - 1); 
+                logStep("Final Sorted Result", qArr);
+                break;
+            case 'radix': radixSort([...arr]); break;
+            case 'binaryTree': binaryTreeSort([...arr]); break;
+            case 'heap': heapSort([...arr]); break;
+        }
+
+        document.getElementById('logOutput').innerHTML = logs.join('');
+    }
+
+    function bubbleSort(arr) {
+        let n = arr.length;
+        for (let i = 0; i < n - 1; i++) {
+            for (let j = 0; j < n - i - 1; j++) {
+                if (arr[j] > arr[j + 1]) {
+                    let temp = arr[j]; arr[j] = arr[j + 1]; arr[j + 1] = temp;
+                }
+            }
+            logStep(`Iteration \${i + 1}`, arr);
+        }
+    }
+
+    function selectionSort(arr) {
+        let n = arr.length;
+        for (let i = 0; i < n - 1; i++) {
+            let minIdx = i;
+            for (let j = i + 1; j < n; j++) {
+                if (arr[j] < arr[minIdx]) minIdx = j;
+            }
+            let temp = arr[minIdx]; arr[minIdx] = arr[i]; arr[i] = temp;
+            logStep(`Iteration \${i + 1} (Swapped index \${i} & \${minIdx})`, arr);
+        }
+    }
+
+    function insertionSort(arr) {
+        let n = arr.length;
+        for (let i = 1; i < n; i++) {
+            let key = arr[i]; let j = i - 1;
+            while (j >= 0 && arr[j] > key) {
+                arr[j + 1] = arr[j]; j = j - 1;
+            }
+            arr[j + 1] = key;
+            logStep(`Iteration \${i}`, arr);
+        }
+    }
+
+    function shellSort(arr, gapStr) {
+        let n = arr.length;
+        let gaps = gapStr.split(',').map(Number).filter(n => !isNaN(n));
+        for (let g = 0; g < gaps.length; g++) {
+            let gap = gaps[g];
+            for (let i = gap; i < n; i++) {
+                let temp = arr[i]; let j;
+                for (j = i; j >= gap && arr[j - gap] > temp; j -= gap) {
+                    arr[j] = arr[j - gap];
+                }
+                arr[j] = temp;
+            }
+            logStep(`After h-gap = \${gap}`, arr);
+        }
+    }
+
+    function mergeSort(arr, l, r) {
+        if (l < r) {
+            let m = Math.floor((l + r) / 2);
+            mergeSort(arr, l, m);
+            mergeSort(arr, m + 1, r);
+            merge(arr, l, m, r);
+            logStep(`Merged Subarray [index \${l} to \${r}]`, [...arr]);
+        }
+    }
+    function merge(arr, l, m, r) {
+        let n1 = m - l + 1; let n2 = r - m;
+        let L = new Array(n1); let R = new Array(n2);
+        for (let i = 0; i < n1; i++) L[i] = arr[l + i];
+        for (let j = 0; j < n2; j++) R[j] = arr[m + 1 + j];
+        let i = 0, j = 0, k = l;
+        while (i < n1 && j < n2) {
+            if (L[i] <= R[j]) { arr[k] = L[i]; i++; }
+            else { arr[k] = R[j]; j++; }
+            k++;
+        }
+        while (i < n1) { arr[k] = L[i]; i++; k++; }
+        while (j < n2) { arr[k] = R[j]; j++; k++; }
+    }
+
+    function quickSort(arr, low, high) {
+        if (low < high) {
+            let pi = partition(arr, low, high);
+            logStep(`Pivot at index \${pi}`, [...arr]);
+            quickSort(arr, low, pi - 1);
+            quickSort(arr, pi + 1, high);
+        }
+    }
+    function partition(arr, low, high) {
+        let pivot = arr[high]; let i = (low - 1);
+        for (let j = low; j <= high - 1; j++) {
+            if (arr[j] < pivot) {
+                i++; let temp = arr[i]; arr[i] = arr[j]; arr[j] = temp;
+            }
+        }
+        let temp = arr[i + 1]; arr[i + 1] = arr[high]; arr[high] = temp;
+        return (i + 1);
+    }
+
+    function radixSort(arr) {
+        let max = Math.max(...arr);
+        for (let exp = 1; Math.floor(max / exp) > 0; exp *= 10) {
+            let output = new Array(arr.length);
+            let count = new Array(10).fill(0);
+            for (let i = 0; i < arr.length; i++) count[Math.floor(arr[i] / exp) % 10]++;
+            for (let i = 1; i < 10; i++) count[i] += count[i - 1];
+            for (let i = arr.length - 1; i >= 0; i--) {
+                let digit = Math.floor(arr[i] / exp) % 10;
+                output[count[digit] - 1] = arr[i];
+                count[digit]--;
+            }
+            for (let i = 0; i < arr.length; i++) arr[i] = output[i];
+            logStep(`After Digit Position \${exp}`, [...arr]);
+        }
+    }
+
+    function binaryTreeSort(arr) {
+        class Node { constructor(v) { this.key = v; this.left = null; this.right = null; } }
+        let root = null;
+        function insert(node, key) {
+            if (node === null) return new Node(key);
+            if (key < node.key) node.left = insert(node.left, key);
+            else node.right = insert(node.right, key);
+            return node;
+        }
+        for (let i = 0; i < arr.length; i++) {
+            root = insert(root, arr[i]);
+            logStep(`Inserted \${arr[i]} into BST`, [...arr]);
+        }
+        let res = [];
+        function inorder(root) {
+            if (root !== null) { inorder(root.left); res.push(root.key); inorder(root.right); }
+        }
+        inorder(root);
+        logStep("Final Tree In-order Traversal Result", res);
+    }
+
+    function heapSort(arr) {
+        let n = arr.length;
+        for (let i = Math.floor(n / 2) - 1; i >= 0; i--) heapify(arr, n, i);
+        logStep("After Building Max Heap", [...arr]);
+        for (let i = n - 1; i > 0; i--) {
+            let temp = arr[0]; arr[0] = arr[i]; arr[i] = temp;
+            heapify(arr, i, 0);
+            logStep(`Extracted Max Element, remaining size \${i}`, [...arr]);
+        }
+        logStep("Final Heap Sort Result", arr);
+    }
+    function heapify(arr, n, i) {
+        let largest = i; let l = 2 * i + 1; let r = 2 * i + 2;
+        if (l < n && arr[l] > arr[largest]) largest = l;
+        if (r < n && arr[r] > arr[largest]) largest = r;
+        if (largest != i) {
+            let swap = arr[i]; arr[i] = arr[largest]; arr[largest] = swap;
+            heapify(arr, n, largest);
+        }
+    }
+</script>
+</body>
+</html>
